@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NHT HACKER Login</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+    body {
+      font-family: 'Share Tech Mono', monospace;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #1e1e2f, #3a3a5a);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: rgba(0, 0, 0, 0.85);
+      padding: 40px 50px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .container h2 {
+      margin-bottom: 25px;
+      font-size: 32px;
+      letter-spacing: 2px;
+      color: #00ff99;
+    }
+    #pageTitle {
+      position: absolute;
+      top: 40px;
+      font-size: 48px;
+      font-weight: bold;
+      color: #00ff99;
+      text-align: center;
+      width: 100%;
+      letter-spacing: 4px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-family: 'Share Tech Mono', monospace;
+      background: #1f1f2f;
+      color: #fff;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #00ff99;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    button:hover { background: #00cc77; }
+    .toggle-link {
+      margin-top: 12px;
+      display: block;
+      color: #00ff99;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 14px;
+    }
+    .logout-btn {
+      background: #ff4c4c;
+      color: #fff;
+    }
+    .logout-btn:hover { background: #e63939; }
+    .hidden { display: none; }
+    #adminPanel h2, #userPanel h2 { color: #00ff99; margin-bottom: 20px; }
+    #adminPanel p, #userPanel p { color: #fff; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<div id="pageTitle">NHT HACKER</div>
+
+<!-- Authentication Form -->
+<div class="container" id="authContainer">
+  <h2 id="formTitle">Login</h2>
+  <input type="email" id="userEmail" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <button id="authButton">Login</button>
+  <span class="toggle-link" id="toggleLink">Don't have an account? Sign Up</span>
+  <span class="toggle-link" id="resetPasswordLink">Forgot password?</span>
+</div>
+
+<!-- Admin Panel -->
+<div class="container hidden" id="adminPanel">
+  <h2>Admin Panel</h2>
+  <p>Welcome, <span id="adminEmail"></span></p>
+  <button class="logout-btn" id="logoutBtn">Logout</button>
+</div>
+
+<!-- User Panel -->
+<div class="container hidden" id="userPanel">
+  <h2>Welcome <span id="userEmailDisplay"></span></h2>
+  <button class="logout-btn" id="logoutBtnUser">Logout</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBeUkZBThbCB-InSG_MlVyrW0IXeJri0ro",
+  authDomain: "nht-hacker-64ed1.firebaseapp.com",
+  projectId: "nht-hacker-64ed1",
+  storageBucket: "nht-hacker-64ed1.appspot.com",
+  messagingSenderId: "677529152619",
+  appId: "1:677529152619:web:930c952c15f3870532952e",
+  measurementId: "G-H96G9C202G"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// UI Elements
+const authContainer = document.getElementById('authContainer');
+const adminPanel = document.getElementById('adminPanel');
+const userPanel = document.getElementById('userPanel');
+const authButton = document.getElementById('authButton');
+const toggleLink = document.getElementById('toggleLink');
+const resetPasswordLink = document.getElementById('resetPasswordLink');
+const logoutBtn = document.getElementById('logoutBtn');
+const logoutBtnUser = document.getElementById('logoutBtnUser');
+const formTitle = document.getElementById('formTitle');
+
+let isLogin = true;
+
+// Toggle login/signup form
+toggleLink.addEventListener('click', () => {
+  isLogin = !isLogin;
+  formTitle.innerText = isLogin ? 'Login' : 'Sign Up';
+  authButton.innerText = isLogin ? 'Login' : 'Sign Up';
+  toggleLink.innerText = isLogin ? "Don't have an account? Sign Up" : "Already have an account? Login";
+  document.getElementById('userEmail').value = '';
+  document.getElementById('password').value = '';
+});
+
+// Submit form
+authButton.addEventListener('click', async () => {
+  const email = document.getElementById('userEmail').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  if (!email || !password) {
+    alert('Please enter email and password.');
+    return;
+  }
+
+  try {
+    if (isLogin) {
+      // Login
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      if (!user.emailVerified) {
+        alert('Please verify your email first.');
+        await signOut(auth);
+        return;
+      }
+
+      checkUserRole(user.uid);
+
+    } else {
+      // Signup
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      const role = (user.email === "niyamulislam072@gmail.com") ? "admin" : "user";
+
+      await setDoc(doc(db, "users", user.uid), { email: user.email, role });
+
+      // Send verification email
+      await sendEmailVerification(user);
+      alert('Sign up successful! Verification email sent. Please verify and then login.');
+      toggleLink.click(); // Switch to login form
+    }
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  }
+});
+
+// Check user role
+async function checkUserRole(uid) {
+  try {
+    const docRef = doc(db, 'users', uid);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const userData = docSnap.data();
+      if (userData.role === 'admin') showAdminPanel(userData.email);
+      else showUserPanel(userData.email);
+    } else {
+      alert('User role not found!');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error fetching user role');
+  }
+}
+
+// Show panels
+function showAdminPanel(email) {
+  authContainer.classList.add('hidden');
+  userPanel.classList.add('hidden');
+  adminPanel.classList.remove('hidden');
+  document.getElementById('adminEmail').innerText = email;
+}
+
+function showUserPanel(email) {
+  authContainer.classList.add('hidden');
+  adminPanel.classList.add('hidden');
+  userPanel.classList.remove('hidden');
+  document.getElementById('userEmailDisplay').innerText = email;
+}
+
+// Logout
+function logout() {
+  signOut(auth).then(() => {
+    authContainer.classList.remove('hidden');
+    adminPanel.classList.add('hidden');
+    userPanel.classList.add('hidden');
+    document.getElementById('userEmail').value = '';
+    document.getElementById('password').value = '';
+  });
+}
+
+logoutBtn.addEventListener('click', logout);
+logoutBtnUser.addEventListener('click', logout);
+
+// Password reset
+resetPasswordLink.addEventListener('click', async () => {
+  const email = prompt('Enter your registered email:');
+  if (!email) return alert('Email is required');
+  try {
+    await sendPasswordResetEmail(auth, email);
+    alert('Password reset email sent!');
+  } catch (err) {
+    console.error(err);
+    alert(err.message);
+  }
+});
+
+// Keep user logged in across refresh
+onAuthStateChanged(auth, user => {
+  if (user) {
+    if (user.emailVerified) checkUserRole(user.uid);
+  }
+});
+</script>
+</body>
+</html>
